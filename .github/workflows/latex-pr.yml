@@ -160,6 +160,37 @@ jobs:
                   print(f"{genre}\t{cle}")
           PY
           }
+          # Documents liés par \externaldocument (xr-hyper) : chacun lit le .aux
+          # de l'autre (build/ est vide sur un checkout propre). Sans amorçage,
+          # le premier compilé garde des `??` vers l'autre. On compile donc une
+          # fois, sans verdict, chaque pilote à compiler qui porte
+          # \externaldocument et les documents qu'il désigne (même dossier,
+          # même s'ils ne sont pas dans la PR) ; la passe suivante, celle qui
+          # compte, trouve tous les .aux.
+          : > amorce.txt
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            grep -q '\\externaldocument' "$f" 2>/dev/null || continue
+            echo "$f" >> amorce.txt
+            grep -o '\\externaldocument\(\[[^]]*\]\)\?{[^}]*}' "$f" \
+              | sed -E 's/.*\{([^}]*)\}$/\1/' \
+              | while IFS= read -r p; do
+                  p=$(basename "$p"); d=$(dirname "$f")
+                  [ -f "$d/$p.tex" ] && echo "$d/$p.tex"
+                done >> amorce.txt || true
+          done < docs.txt
+          if [ -s amorce.txt ]; then
+            awk '!vu[$0]++' amorce.txt > amorce.tmp && mv amorce.tmp amorce.txt
+            echo "::group::amorçage des renvois entre documents (\\externaldocument)"
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              echo "amorce : $f"
+              texrun "$(dirname "$f")" \
+                latexmk -pdf -interaction=nonstopmode -file-line-error "$(basename "$f")" \
+                >/dev/null 2>&1 || true
+            done < amorce.txt
+            echo "::endgroup::"
+          fi
           rc=0
           : > report.md
           mkdir -p _artifacts

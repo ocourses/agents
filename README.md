@@ -392,6 +392,13 @@ Le déclencheur (`on: pull_request`) et la condition Draft restent dans le
 dépôt appelant : un workflow `workflow_call` ne peut pas être déclenché
 directement par un événement `pull_request`.
 
+**Documents liés par `\externaldocument`** (xr-hyper : un poly et ses
+compléments se citent mutuellement) : chacun lit le `.aux` de l'autre, absent
+d'un checkout propre. Avant la passe qui compte, le workflow compile donc une
+fois (sans verdict) chaque document à compiler qui porte `\externaldocument`
+et ceux qu'il désigne, même s'ils ne sont pas dans la PR. Sans cela, le premier
+compilé gardait des `??` et la PR échouait à tort.
+
 ## File d'attente — déclenchement automatique
 
 `queue.yml` + `scripts/queue-next.sh` : dépile la plus ancienne tâche
