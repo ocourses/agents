@@ -661,3 +661,7 @@ Rappel : chaque cours a ses propres `ALBERT_API_KEY` et `AGENTS_READ_TOKEN`
 (valeurs distinctes sous des noms identiques). Il n'y a pas de rotation
 groupée possible, et c'est voulu — une clé compromise sur un cours n'expose
 pas les autres.
+
+## Licence
+
+[MIT](LICENSE).
