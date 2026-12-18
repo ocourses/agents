@@ -131,7 +131,7 @@ while read -r cle chemin <&3; do
     case "$depot" in
       */ocots-conventions)
         echo "Avant de fusionner : \`./conventions/bin/ocots-lint synchroniser --dry-run\` montre les issues que le prochain lundi ouvrira ou fermera (\`uv\` requis)." ;;
-      */ocots-latex-template)
+      */latex-template|*/ocots-latex-template)
         echo "Recompiler les documents dont le PDF est suivi par git, si la version change leur rendu." ;;
     esac
     echo

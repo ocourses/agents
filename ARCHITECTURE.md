@@ -39,7 +39,7 @@ de `etalab-ia/albert-code`) est le moteur. On garde uniquement l'orchestration.
 |-------|------|
 | **`ocourses/agents`** | la base : orchestration + config OpenCode + rôles. Générique. |
 | **`ocourses/automatique-enseignants`** (et futurs cours) | consomme la base : 2-3 workflows appelants minces + dossier `.agents/` |
-| **`ocourses/ocots-latex-template`** | le template, sous-module `template/` |
+| **`ocots/latex-template`** | le template, sous-module `template/` |
 
 ## Arborescence cible de `ocourses/agents`
 
