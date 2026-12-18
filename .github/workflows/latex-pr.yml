@@ -181,7 +181,7 @@ jobs:
           done < docs.txt
           if [ -s amorce.txt ]; then
             awk '!vu[$0]++' amorce.txt > amorce.tmp && mv amorce.tmp amorce.txt
-            echo "::group::amorçage des renvois entre documents (\\externaldocument)"
+            printf '%s\n' '::group::amorçage des renvois entre documents (\externaldocument)'
             while IFS= read -r f; do
               [ -n "$f" ] || continue
               echo "amorce : $f"

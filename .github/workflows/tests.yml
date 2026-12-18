@@ -1,0 +1,34 @@
+name: Tests
+
+# Les tests des scripts (tests/, unittest, un faux gh à la place de GitHub),
+# shellcheck sur les scripts et actionlint sur les workflows. Aucun secret, aucun
+# appel réseau : tout tourne sur un pull request venu d'un fork.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python3 -m unittest discover -s tests -v
+      - name: shellcheck
+        run: shellcheck -S warning scripts/*.sh scripts/*/*.sh bin/*
+
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
