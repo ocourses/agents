@@ -281,7 +281,7 @@ séparément de ce détecteur).
 ### `conventions`
 
 Le détecteur délègue tout à `./conventions/bin/ocots-lint synchroniser`
-([`ocots-lint`](https://github.com/ocourses/ocots-lint#les-issues-du-cours--synchroniser)),
+([`ocots-lint`](https://github.com/ocourses/lint#les-issues-du-cours--synchroniser)),
 en Python testé : une issue **candidate** par fichier (pas par ligne, label
 `conventions-candidate`), `.agents-ignore` respecté, les empreintes et la voie
 (`mecanique`, `correction`, `tri`) de chaque trouvaille dans l'issue, un rejet
