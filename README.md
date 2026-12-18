@@ -105,7 +105,7 @@ candidat, un agent tranche.
 
 6. agent-fix-conventions.yml → agent.yml (role: conventions-fixer)
    · relit l'issue conventions-style (verdicts déjà rendus, pas la sortie
-     brute) et le remède documenté par ocots-conventions pour chaque règle
+     brute) et le remède documenté par ocourses/conventions pour chaque règle
    · corrige UNIQUEMENT les points confirmés · un choix d'auteur non
      tranchable (ex. C2 entre deux formes réellement équivalentes) → laissé
      en l'état, signalé dans le bilan, pas décidé à sa place
@@ -240,7 +240,7 @@ rien d'autre à toucher dans `check.yml`.
 | Checker | Détecte | Label | Source |
 |---|---|---|---|
 | `template-migration` | document `.tex` pas (ou pas complètement) migré vers le template `ocots` | `template-migration` | extrait `template/tex/ocots-compat.sty` à chaque run |
-| `conventions` | **candidats bruts** (pas un verdict) aux règles mécaniques de `ocots-conventions` (P2, P3, P5, C4 au 2026-09-11) | `conventions-candidate` | `ocots-lint synchroniser`, par `conventions/bin/ocots-lint` |
+| `conventions` | **candidats bruts** (pas un verdict) aux règles mécaniques de `ocourses/conventions` (P2, P3, P5, C4 au 2026-09-11) | `conventions-candidate` | `ocots-lint synchroniser`, par `conventions/bin/ocots-lint` |
 | `versions` | sous-module (template, conventions…) en retard sur la dernière release `vX.Y.Z` de son dépôt — une issue `[versions] <chemin>` avec les versions à franchir (majeures signalées) et leurs sections du CHANGELOG ; fermée seule une fois à jour. **Pas lue par la file** : pour l'auteur | `versions` | tags et CHANGELOG du dépôt du sous-module (API GitHub) |
 
 ### `versions`
@@ -287,7 +287,7 @@ en Python testé : une issue **candidate** par fichier (pas par ligne, label
 (`mecanique`, `correction`, `tri`) de chaque trouvaille dans l'issue, un rejet
 qui n'est pas redemandé, une candidate fermée quand son fichier n'a plus de
 trouvaille, et rien de touché si l'analyse échoue. Il demande
-`ocots-conventions` **v2.2.0 ou plus** (le relais `bin/ocots-lint`) : un cours
+`ocourses/conventions` **v2.2.0 ou plus** (le relais `bin/ocots-lint`) : un cours
 plus ancien fait échouer le job, avec la consigne de monter ses conventions.
 L'ancien chemin en bash, qui enveloppait `conventions/bin/verifier`, est
 retiré depuis que tous les cours sont montés (2026-10-01).
@@ -303,7 +303,7 @@ ouvre ou met à jour une PR Draft sur la branche déterministe
 tri (`conventions-reviewer`) ne voit plus ces lignes.
 
 **Ce détecteur n'affirme jamais qu'il y a une vraie infraction.** L'outil
-le dit lui-même (`ocots-conventions/README.md`, § « Ce que l'outil ne fait
+le dit lui-même (`conventions/README.md`, § « Ce que l'outil ne fait
 pas ») : il rate des choses, il signale parfois du correct, zéro trouvaille
 ne certifie pas la conformité. Chaque candidat est donc explicitement
 marqué comme non relu, et **le jugement est délégué à un agent**
@@ -414,7 +414,7 @@ tâches, quatre workflows cibles :
 | `conventions-mecanique` | `agent-nettoyer.yml` | aucun (sans modèle, `scripts/nettoyer-pr.sh`) | une PR est ouverte sur `ocots-lint/nettoyer/<fichier>`, ou l'issue a été fermée faute de correction à faire |
 
 **Le checker `conventions` ne juge jamais** — il l'a dit lui-même
-(`ocots-conventions/README.md`, § « Ce que l'outil ne fait pas ») : c'est un
+(`conventions/README.md`, § « Ce que l'outil ne fait pas ») : c'est un
 signal mécanique, pas un verdict, il rate des choses et en signale à tort.
 Chaque candidat passe donc par un **agent** (`conventions-reviewer`) qui
 relit le fichier et décide — confirme (`conventions-style`, reste ouverte
@@ -561,7 +561,7 @@ l'utilise à chaque tick, il ne le remplace pas.
 | `course-author` | complète / rédige une section de poly |
 | `reviewer` | relit et produit un rapport, sans réécrire |
 | `conventions-reviewer` | trie un candidat `conventions-candidate` (sortie brute d'`ocots-lint`) : confirme, rejette (exemption posée par `ocots-lint exempter`) ou complète — jamais de réécriture du contenu |
-| `conventions-fixer` | corrige les points **confirmés** d'une issue `conventions-style`, remède documenté par `ocots-conventions` — ne tranche pas un choix d'auteur (ex. C2) |
+| `conventions-fixer` | corrige les points **confirmés** d'une issue `conventions-style`, remède documenté par `ocourses/conventions` — ne tranche pas un choix d'auteur (ex. C2) |
 | `judgment-reviewer` | relit un chapitre de polycopié pour les règles de jugement (P1, P3, P4, P7) à partir d'`ocots-lint extraire` : rapport boîte par boîte et section par section, propositions concrètes — aucune écriture dans le cours |
 | `td-exam-reviewer` | relit un TD ou un sujet d'examen pour les règles de jugement (TD4–TD6, EX1, EX2, EX4–EX6) à partir d'`ocots-lint extraire --exercices` : rapport exercice par exercice et document par document, propositions concrètes — aucune écriture dans le cours |
 

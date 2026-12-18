@@ -6,7 +6,7 @@
 # agent-review-conventions.yml, orchestré par queue.yml).
 #
 # Tout passe par `ocots-lint synchroniser`, via le relais
-# conventions/bin/ocots-lint (ocots-conventions >= v2.2.0) : une issue
+# conventions/bin/ocots-lint (ocourses/conventions >= v2.2.0) : une issue
 # [conventions] par fichier (tri), une issue [nettoyer] pour la voie
 # mécanique, empreintes et voies dans chaque issue, rejets non redemandés,
 # rien de touché si l'analyse échoue. Titres, labels et comportement :

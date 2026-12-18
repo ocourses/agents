@@ -129,7 +129,7 @@ while read -r cle chemin <&3; do
     echo
     echo "Dans une PR, en appliquant ce que dit chaque section ci-dessous."
     case "$depot" in
-      */ocots-conventions)
+      */ocots-conventions|ocourses/conventions)
         echo "Avant de fusionner : \`./conventions/bin/ocots-lint synchroniser --dry-run\` montre les issues que le prochain lundi ouvrira ou fermera (\`uv\` requis)." ;;
       */latex-template|*/ocots-latex-template)
         echo "Recompiler les documents dont le PDF est suivi par git, si la version change leur rendu." ;;

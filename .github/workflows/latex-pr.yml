@@ -9,7 +9,7 @@ name: Compilation LaTeX (PR)
 #
 # Une référence non résolue (`??` dans le PDF) ou un label multiplement
 # défini fait échouer la PR, même si la compilation passe : lus dans le
-# `.log` final (ocots-conventions C5 : « Un `??` dans le PDF est un bug » ;
+# `.log` final (ocourses/conventions C5 : « Un `??` dans le PDF est un bug » ;
 # ocots-lint, décision 0006). Les clés sont listées dans le commentaire.
 #
 # Ne tourne que sur les PR **non-Draft** (condition posée dans le dispatcher

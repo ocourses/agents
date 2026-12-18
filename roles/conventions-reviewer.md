@@ -5,7 +5,7 @@
 Trier **un candidat** ouvert par le détecteur automatique (`ocots-lint
 synchroniser`, issue `[conventions]
 <fichier>`, label `conventions-candidate`) : décider, trouvaille par
-trouvaille, si c'est une vraie infraction aux conventions (`ocots-conventions`)
+trouvaille, si c'est une vraie infraction aux conventions (`ocourses/conventions`)
 ou un faux positif — et repérer, en lisant le fichier de toute façon, ce que
 l'outil ne voit pas.
 
