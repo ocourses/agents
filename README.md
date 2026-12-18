@@ -662,6 +662,31 @@ Rappel : chaque cours a ses propres `ALBERT_API_KEY` et `AGENTS_READ_TOKEN`
 groupée possible, et c'est voulu — une clé compromise sur un cours n'expose
 pas les autres.
 
+## Tests
+
+```bash
+python3 -m unittest discover -s tests          # les scripts, sans réseau ni jeton
+shellcheck -S warning scripts/*.sh scripts/*/*.sh bin/*
+actionlint                                     # les workflows
+```
+
+Les trois tournent en CI (`.github/workflows/tests.yml`) sur chaque PR. Les tests
+lancent les scripts comme un workflow, dans un dossier temporaire, avec un faux
+`gh` en tête du `PATH` (`tests/faux/gh`) : il répond à partir d'un état JSON
+(issues, labels, réponses de l'API) et note chaque appel, pour vérifier ce que le
+script a fait et ce qu'il n'a pas fait. `tests/faux/curl` tient le rôle de l'API
+Albert. Sous macOS, `gdate` (coreutils) remplace le `date` de BSD : les scripts
+emploient `date -d` de GNU, comme sur les runners Ubuntu.
+
+Toute modification d'un script vient avec ses tests, dans la même PR, et la
+correction d'un bug avec un test qui échouait avant elle (règle « Tests »
+d'[`ocots/agent-rules`](https://github.com/ocots/agent-rules)). Sont couverts :
+`lib/template-scan.sh`, `lib/next-task.sh`, `claim-issue.sh`,
+`checkers/versions.sh` et `check-secrets-expiry.sh`. Restent à couvrir :
+`queue-next.sh`, `lib/rescan-migration.sh`, `scaffold.sh`, `finalize.sh`,
+`run-opencode.sh`, `nettoyer-pr.sh`, `controle-tri.sh`,
+`checkers/template-migration.sh` et `checkers/conventions.sh`.
+
 ## Licence
 
 [MIT](LICENSE).

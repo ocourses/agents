@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""Faux `curl` pour les tests : l'API Albert (GET /v1/keys/{id}) décrite par
+$FAUX_ALBERT, un JSON {"<id>": {"code": 200, "corps": {...}}}. Il imite
+`curl -w '\\n%{http_code}'` : le corps, une fin de ligne, le code HTTP.
+Un identifiant absent répond 404."""
+
+import json
+import os
+import sys
+
+url = sys.argv[-1]
+cle = url.rstrip("/").rsplit("/", 1)[-1]
+reponses = json.loads(os.environ.get("FAUX_ALBERT", "{}"))
+r = reponses.get(cle, {"code": 404, "corps": {"detail": "Not found"}})
+sys.stdout.write(json.dumps(r["corps"]) + "\n" + str(r["code"]))

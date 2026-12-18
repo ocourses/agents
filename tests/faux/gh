@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Faux `gh` pour les tests : il remplace GitHub par un fichier JSON.
+
+Placé en tête du PATH, il répond aux sous-commandes que les scripts emploient
+(`issue list|view|edit|comment|create|close`, `label create`, `api`) à partir de
+l'état décrit dans $FAUX_GH_ETAT, qu'il modifie comme GitHub le ferait. Chaque
+appel est ajouté en une ligne JSON à $FAUX_GH_JOURNAL, pour que le test vérifie
+ce que le script a fait, et ce qu'il n'a pas fait.
+
+État :
+    {"issues": {"owner/depot": [{"number": 1, "title": "...", "createdAt": "...",
+                                 "labels": [{"name": "..."}], "comments": [],
+                                 "body": "", "state": "OPEN"}]},
+     "api": {"repos/o/d/tags": [...], "repos/o/d/contents/X?ref=v1": "texte brut"}}
+
+Un chemin d'`api` absent de l'état répond comme une 404 (sortie 1). `--jq` est
+passé au vrai `jq -r`, comme le fait gh.
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+ETAT = os.environ["FAUX_GH_ETAT"]
+JOURNAL = os.environ.get("FAUX_GH_JOURNAL")
+
+
+def lire():
+    with open(ETAT, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def ecrire(etat):
+    with open(ETAT, "w", encoding="utf-8") as fh:
+        json.dump(etat, fh, ensure_ascii=False, indent=1)
+
+
+def options(args):
+    """Sépare les positionnels des options `--nom valeur` (répétables)."""
+    pos, opts = [], {}
+    drapeaux = {"--paginate"}
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in drapeaux:
+            opts.setdefault(a, []).append(True)
+            i += 1
+        elif a.startswith("-") and i + 1 < len(args):
+            opts.setdefault(a, []).append(args[i + 1])
+            i += 2
+        else:
+            pos.append(a)
+            i += 1
+    return pos, opts
+
+
+def un(opts, nom, defaut=None):
+    return opts.get(nom, [defaut])[-1]
+
+
+def sortir(valeur, opts):
+    jq = un(opts, "--jq")
+    texte = json.dumps(valeur, ensure_ascii=False)
+    if jq is None:
+        print(texte)
+        return 0
+    r = subprocess.run(["jq", "-r", jq], input=texte, text=True, capture_output=True)
+    sys.stdout.write(r.stdout)
+    sys.stderr.write(r.stderr)
+    return r.returncode
+
+
+def projeter(issue, champs):
+    vue = {}
+    for c in champs.split(","):
+        if c == "labels":
+            vue[c] = issue.get("labels", [])
+        elif c == "comments":
+            vue[c] = issue.get("comments", [])
+        else:
+            vue[c] = issue.get(c, "")
+    return vue
+
+
+def trouver(etat, depot, numero):
+    for issue in etat.get("issues", {}).get(depot, []):
+        if str(issue["number"]) == str(numero):
+            return issue
+    print(f"GraphQL: Could not resolve to an issue with the number of {numero}.",
+          file=sys.stderr)
+    sys.exit(1)
+
+
+def issue(args):
+    sous, reste = args[0], args[1:]
+    pos, opts = options(reste)
+    depot = un(opts, "--repo")
+    etat = lire()
+    issues = etat.setdefault("issues", {}).setdefault(depot, [])
+
+    if sous == "list":
+        label = un(opts, "--label")
+        etat_voulu = un(opts, "--state", "open").upper()
+        choisies = [i for i in issues
+                    if (label is None or label in [l["name"] for l in i.get("labels", [])])
+                    and (etat_voulu == "ALL" or i.get("state", "OPEN") == etat_voulu)]
+        choisies = choisies[: int(un(opts, "--limit", 30))]
+        return sortir([projeter(i, un(opts, "--json", "number")) for i in choisies], opts)
+
+    if sous == "view":
+        i = trouver(etat, depot, pos[0])
+        return sortir(projeter(i, un(opts, "--json", "number")), opts)
+
+    if sous == "edit":
+        i = trouver(etat, depot, pos[0])
+        noms = [l["name"] for l in i.setdefault("labels", [])]
+        for l in opts.get("--add-label", []):
+            if l not in noms:
+                i["labels"].append({"name": l})
+        for l in opts.get("--remove-label", []):
+            i["labels"] = [x for x in i["labels"] if x["name"] != l]
+        if "--body-file" in opts:
+            with open(un(opts, "--body-file"), encoding="utf-8") as fh:
+                i["body"] = fh.read()
+        ecrire(etat)
+        return 0
+
+    if sous == "comment":
+        i = trouver(etat, depot, pos[0])
+        i.setdefault("comments", []).append(
+            {"body": un(opts, "--body"), "createdAt": "2000-01-01T00:00:00Z"})
+        ecrire(etat)
+        return 0
+
+    if sous == "create":
+        numero = max([i["number"] for i in issues] + [0]) + 1
+        with open(un(opts, "--body-file"), encoding="utf-8") as fh:
+            corps = fh.read()
+        issues.append({"number": numero, "title": un(opts, "--title"),
+                       "labels": [{"name": l} for l in opts.get("--label", [])],
+                       "body": corps, "comments": [], "state": "OPEN"})
+        ecrire(etat)
+        print(f"https://github.com/{depot}/issues/{numero}")
+        return 0
+
+    if sous == "close":
+        trouver(etat, depot, pos[0])["state"] = "CLOSED"
+        ecrire(etat)
+        return 0
+
+    print(f"faux gh : issue {sous} non pris en charge", file=sys.stderr)
+    return 2
+
+
+def api(args):
+    pos, opts = options(args)
+    reponses = lire().get("api", {})
+    if pos[0] not in reponses:
+        print(f"gh: Not Found (HTTP 404) {pos[0]}", file=sys.stderr)
+        return 1
+    valeur = reponses[pos[0]]
+    if isinstance(valeur, str):  # contenu brut (Accept: application/vnd.github.raw)
+        sys.stdout.write(valeur)
+        return 0
+    return sortir(valeur, opts)
+
+
+def main(args):
+    if JOURNAL:
+        with open(JOURNAL, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(args, ensure_ascii=False) + "\n")
+    if args[:1] == ["issue"]:
+        return issue(args[1:])
+    if args[:2] == ["label", "create"]:
+        return 0
+    if args[:1] == ["api"]:
+        return api(args[1:])
+    print(f"faux gh : {' '.join(args)} non pris en charge", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

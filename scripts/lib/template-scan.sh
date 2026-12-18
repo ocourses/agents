@@ -94,6 +94,7 @@ collect_chain() {
 # 3. Classification — une ligne TSV par pilote : STATUT<TAB>pilote<TAB>noms
 # ---------------------------------------------------------------------------
 for pilot in "$@"; do
+  # shellcheck disable=SC2034  # lu par collect_chain, qui reçoit son nom (eval)
   seen=""
   # while-read plutôt que mapfile : ce composant reste ainsi exécutable sous
   # le bash 3.2 de macOS — testable en local, hors CI ubuntu.
