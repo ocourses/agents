@@ -56,7 +56,7 @@ while IFS= read -r repo_line; do repos+=("$repo_line"); done \
   < <(grep -vE '^[[:space:]]*(#|$)' "$COURSE_REPOS_FILE")
 if [ "${#repos[@]}" -eq 0 ]; then
   echo "Aucun dépôt listé dans $COURSE_REPOS_FILE — rien à faire." >&2
-  jq -n '{eligible_count:0}'
+  jq -nc '{eligible_count:0}'
   exit 0
 fi
 echo "Dépôts surveillés : ${repos[*]}" >&2
@@ -83,8 +83,10 @@ reap_stale_claims() {
     age_h=$(( (now_epoch - claim_epoch) / 3600 ))
     if [ "$age_h" -ge "$STALE_HOURS" ]; then
       echo "::warning::$repo#$num réclamée depuis ${age_h}h (>= ${STALE_HOURS}h) sans résolution — marquée en échec." >&2
+      # Vers stderr : claim-issue.sh écrit son compte rendu sur stdout, qui ne doit
+      # porter que la ligne JSON (queue-next.sh la passe à jq).
       bash "$CLAIM_SCRIPT" fail "$repo" "$num" \
-        "réclamée depuis plus de ${STALE_HOURS}h sans résolution (run interrompu, ou session locale abandonnée) — vérification humaine nécessaire" || true
+        "réclamée depuis plus de ${STALE_HOURS}h sans résolution (run interrompu, ou session locale abandonnée) — vérification humaine nécessaire" >&2 || true
     fi
   done < <(gh issue list --repo "$repo" --label "$DISPATCHED_LABEL" --state open --json number --jq '.[].number' --limit 200 2>/dev/null)
 }
@@ -133,7 +135,7 @@ n="$(jq 'length' "$tmp/eligible.json")"
 echo "Candidats éligibles : $n" >&2
 
 if [ "$n" -eq 0 ]; then
-  jq -n '{eligible_count:0}'
+  jq -nc '{eligible_count:0}'
   exit 0
 fi
 
@@ -177,7 +179,7 @@ case "$kind" in
     ;;
 esac
 
-jq -n \
+jq -nc \
   --argjson eligible_count "$n" \
   --arg repo "$repo" --arg kind "$kind" --argjson number "$number" \
   --arg title "$title" --arg target "$target" --arg role "$role" \
