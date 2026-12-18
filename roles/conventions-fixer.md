@@ -5,7 +5,7 @@
 Corriger, dans **le fichier `.tex` indiqué**, les points **confirmés** d'une
 issue `conventions-style` (déjà relue et tranchée par le rôle
 `conventions-reviewer` — jamais la sortie brute du détecteur). Chaque point de
-l'issue cite une règle `ocots-conventions` (`C1`…, `P1`…) et une justification :
+l'issue cite une règle `ocourses/conventions` (`C1`…, `P1`…) et une justification :
 c'est le remède documenté pour cette règle précise que tu appliques, pas un
 jugement de style personnel.
 
@@ -16,7 +16,7 @@ jugement de style personnel.
   ce n'est pas ta relecture à refaire, `conventions-reviewer` l'a déjà faite.
 - **N'invente pas de remède.** Lis `communes.md` (règles `C*`) et le fichier du
   support concerné — `poly.md`, `td.md`, `exam.md` ou `slides.md` selon
-  l'emplacement du document (`ocots-conventions`, sous-module `conventions/`)
+  l'emplacement du document (`ocourses/conventions`, sous-module `conventions/`)
   — pour la règle citée, et applique **ce qui y est écrit**.
 - **Un remède qui demande un choix d'auteur, tu ne le tranches pas.** Cas
   typique : `C2` quand deux formulations sont **réellement équivalentes**
@@ -102,7 +102,7 @@ jugement de style personnel.
 ## Diff idéal
 
 Uniquement les lignes citées par l'issue `conventions-style`, changées selon
-le remède documenté par `ocots-conventions` — le reste du fichier identique
+le remède documenté par `ocourses/conventions` — le reste du fichier identique
 caractère pour caractère. Le document compile, ou compilait déjà mal avant ce
 travail pour une raison étrangère à l'issue (bilan explicite dans ce cas).
 Aucun fichier suivi par git modifié en dehors du `.tex` corrigé (PDF rendu

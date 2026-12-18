@@ -31,7 +31,7 @@ set -euo pipefail
 CONVENTIONS_DIR="${CONVENTIONS_DIR:-conventions}"
 RELAIS="${CONVENTIONS_DIR}/bin/ocots-lint"
 
-[ -x "$RELAIS" ] || { echo "::error::$RELAIS introuvable — ocots-conventions >= v2.2.0 requises."; exit 1; }
+[ -x "$RELAIS" ] || { echo "::error::$RELAIS introuvable — ocourses/conventions >= v2.2.0 requises."; exit 1; }
 [ -f "$TARGET" ] || { echo "::error::cible introuvable : $TARGET"; exit 1; }
 
 branche="ocots-lint/nettoyer/$(printf '%s' "$TARGET" | sed 's#[^A-Za-z0-9._/-]#-#g')"

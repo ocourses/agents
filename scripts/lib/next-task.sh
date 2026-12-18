@@ -161,7 +161,7 @@ case "$kind" in
     workflow="agent-fix-conventions.yml"
     role="conventions-fixer"
     task_title="Correction conventions ${target}"
-    task="Corrige les points CONFIRMÉS de l'issue conventions-style #${number} (fichier ${target}) en suivant le rôle conventions-fixer : relis l'issue (verdicts déjà rendus par conventions-reviewer, pas la sortie brute du détecteur ; lignes retrouvées par l'empreinte de son bloc JSON), applique le remède documenté par ocots-conventions pour chaque règle citée, uniquement sur les points confirmés — rien d'autre dans le fichier. Un remède qui demande un choix d'auteur (ex. C2 entre deux formes réellement équivalentes) : ne tranche pas, laisse la ligne en l'état et signale-le dans le bilan."
+    task="Corrige les points CONFIRMÉS de l'issue conventions-style #${number} (fichier ${target}) en suivant le rôle conventions-fixer : relis l'issue (verdicts déjà rendus par conventions-reviewer, pas la sortie brute du détecteur ; lignes retrouvées par l'empreinte de son bloc JSON), applique le remède documenté par ocourses/conventions pour chaque règle citée, uniquement sur les points confirmés — rien d'autre dans le fichier. Un remède qui demande un choix d'auteur (ex. C2 entre deux formes réellement équivalentes) : ne tranche pas, laisse la ligne en l'état et signale-le dans le bilan."
     ;;
   mecanique)
     # Voie mécanique d'ocots-lint : aucun modèle. Le workflow du cours
