@@ -259,6 +259,11 @@ Dans le `check.yml` du cours :
 À la main, sans rien toucher : `REPO=ocourses/<cours> GH_TOKEN=$(gh auth
 token) DRY_RUN=1 bash scripts/checkers/versions.sh` depuis le clone du cours.
 
+**Les conventions d'un cours en LaTeX restent en version 2.** La version 3 est
+écrite pour les cours en Quarto, que le détecteur reconnaît à leur sous-module
+`ocots/doc-engine`. Un cours sans ce sous-module n'est signalé que s'il est en
+retard sur la dernière `v2.Y.Z` ; la v3 ne lui est jamais proposée.
+
 ### `template-migration`
 
 Deux statuts : `MISSING` (pilote sans `\usepackage[...]{ocots}` — jamais
