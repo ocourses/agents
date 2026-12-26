@@ -2,11 +2,9 @@
 # Couche « scan » partagée — verdict de conformité template pour UN ou
 # PLUSIEURS pilotes .tex, sans aucune gestion d'issues. Extrait de
 # checkers/template-migration.sh (extraction des noms legacy, chaîne
-# \input/\include, classification) pour être réutilisée par
-# scripts/queue-next.sh : après un run de migration, la file revérifie que
-# la branche de la PR ne contient plus aucun nom de ocots-compat.sty dans
-# la chaîne du pilote cible — critère de succès fort, là où « une PR au bon
-# titre existe » laissait passer les diffs vides (ocourses/agents#15).
+# \input/\include, classification) pour pouvoir
+# vérifier seul le pilote d'une migration : il ne doit plus rester aucun nom
+# de ocots-compat.sty dans sa chaîne.
 #
 # Usage : template-scan.sh <ocots-compat.sty> <pilote> [pilote…]
 #   cwd  = racine du dépôt de cours scanné (les pilotes sont des chemins

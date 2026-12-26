@@ -8,6 +8,16 @@ Format : une section par version, la plus récente en haut. La section
 
 ---
 
+## Non publié
+
+### Retiré
+
+- **La file d'attente** : `queue.yml`, `scripts/queue-next.sh`, `scripts/claim-issue.sh`, `scripts/lib/next-task.sh`, `scripts/lib/rescan-migration.sh`, `config/course-repos.txt` et `LOCAL-QUEUE.md`. Plus aucun agent ne se lance tout seul ; les workflows que les cours appellent ne changent pas, et se lancent à la main. Le secret `AGENTS_DISPATCH_TOKEN` ne sert plus. Le tag `archive/file-agents` garde l'ancien état.
+
+### Corrigé
+
+- **Détecteur `versions`** : à blanc (`DRY_RUN=1`), le numéro de l'issue à mettre à jour s'affichait deux fois.
+
 ## v0.1.0 — 2026-12-26
 
 Première version. Un cours remplace `@main` par `@v0.1.0` dans ses appels à `check.yml` et à `latex-pr.yml` ; il n'a rien d'autre à changer.

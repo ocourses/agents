@@ -3,7 +3,7 @@
 # Déterministe, aucun appel modèle, mais volontairement PAS un verdict :
 # l'outil rate des choses et signale du correct (README d'ocots-lint). Le tri
 # revient à un agent (rôle conventions-reviewer, via
-# agent-review-conventions.yml, orchestré par queue.yml).
+# agent-review-conventions.yml, lancé à la main).
 #
 # Tout passe par `ocots-lint synchroniser`, via le relais
 # conventions/bin/ocots-lint (ocourses/conventions >= v2.2.0) : une issue
@@ -14,7 +14,7 @@
 #
 # Le chemin historique en bash (enveloppe de conventions/bin/verifier, pour
 # les conventions antérieures à v2.2.0) est retiré depuis que tous les cours
-# de config/course-repos.txt épinglent au moins v2.2.0 (2026-10-01). Un cours
+# épinglent au moins v2.2.0 (2026-10-01). Un cours
 # qui épinglerait encore une version plus ancienne fait échouer le job, avec
 # la consigne de monter ses conventions.
 #

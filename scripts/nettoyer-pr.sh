@@ -64,7 +64,7 @@ corps="$(mktemp)"
 {
   echo "Corrections mécaniques de \`$TARGET\` par \`ocots-lint nettoyer\`, **sans modèle** : seules des corrections dont l'équivalence a été vérifiée (\`~:\` retirés, guillemets en \`\\enquote\` si \`csquotes\` est chargé), jamais sur une ligne exemptée."
   echo
-  echo "Issue : #$ISSUE (fermée par la file quand cette PR est ouverte ; recréée par \`synchroniser\` seulement si la PR est fermée sans fusion)."
+  echo "Issue : #$ISSUE (à fermer à la fusion ; recréée par \`synchroniser\` seulement si la PR est fermée sans fusion)."
   echo
   echo "**À relire avant fusion.** La CI LaTeX du cours recompile le document."
   echo
