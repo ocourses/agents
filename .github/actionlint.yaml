@@ -1,0 +1,7 @@
+# job.workflow_sha et job.workflow_ref existent (documentation de GitHub, contexte
+# `job`), mais actionlint 1.7.12 ne les connaît pas encore. À retirer quand une
+# version d'actionlint les connaîtra.
+paths:
+  .github/workflows/check.yml:
+    ignore:
+      - 'property "workflow_(sha|ref)" is not defined in object type'
