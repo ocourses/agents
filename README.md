@@ -559,6 +559,12 @@ l'utilise à chaque tick, il ne le remplace pas.
 
 ## Rôles fournis
 
+**Ces rôles servent aux cours en LaTeX**, qui suivent la version 2 des conventions : ils
+lisent des fichiers `.tex`, et les règles qu'ils citent (TD6, par exemple) sont celles de
+cette version. Un cours en Quarto suit la version 3 et n'a pas de rôle ici : son moteur,
+[`doc-engine`](https://github.com/ocots/doc-engine), vérifie ses sources à la construction.
+Un rôle pour ces cours s'écrira quand un travail précis le demandera.
+
 | Rôle | Mission |
 |---|---|
 | `latex-template-migrator` | passe un document `.tex` (et ses `\input`) au template `ocots`, sans toucher au fond |
