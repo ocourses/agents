@@ -6,12 +6,7 @@
 #
 # La détection elle-même (extraction des noms legacy, chaîne \input/\include
 # récursive, classification MISSING/LEGACY/CLEAN) est déléguée à
-# scripts/lib/template-scan.sh — composant PARTAGÉ avec la revérification
-# post-run de scripts/queue-next.sh (ocourses/agents#15) : le détecteur
-# hebdomadaire et le vérificateur de fin de run doivent rendre le même
-# verdict sur le même arbre, sans jamais diverger — une copie divergée
-# recréerait exactement la boucle « run vide → issue rouverte » que ce
-# partage élimine.
+# scripts/lib/template-scan.sh , qui se lance aussi seul sur un pilote.
 #
 # Deux statuts détectés :
 #   MISSING — le pilote n'a pas \usepackage[...]{ocots} (jamais migré, ex.

@@ -4,8 +4,8 @@ name: Voie mécanique (ocots-lint nettoyer, sans modèle)
 # ouvre (ou met à jour) une PR Draft. Aucun modèle, aucun budget Albert.
 # Toute la logique est dans scripts/nettoyer-pr.sh (voir son en-tête).
 #
-# Côté cours : .github/workflows/agent-nettoyer.yml, déclenché par la file
-# (queue.yml) sur une issue `[nettoyer] <fichier>` (conventions-mecanique).
+# Côté cours : .github/workflows/agent-nettoyer.yml, lancé à la main
+# sur une issue `[nettoyer] <fichier>` (conventions-mecanique).
 
 on:
   workflow_call:

@@ -18,8 +18,7 @@
 # LaTeX : il reste sur la version 2, et « à jour » veut dire, pour lui, sur la
 # dernière v2. S'il épingle déjà une release v3 ou plus, il suit sa majeure.
 #
-# Le label `versions` n'est pas lu par la file d'attente : ces issues sont
-# pour l'auteur, aucun agent ne les prend.
+# Ces issues sont pour l'auteur, aucun agent ne les prend.
 #
 # Entrées (variables d'environnement) :
 #   REPO       owner/name du dépôt de cours (défaut : $GITHUB_REPOSITORY)
@@ -156,7 +155,7 @@ while read -r cle chemin <&3; do
     echo "Dans une PR, en appliquant ce que dit chaque section ci-dessous."
     case "$depot" in
       */ocots-conventions|ocourses/conventions)
-        echo "Avant de fusionner : \`./conventions/bin/ocots-lint synchroniser --dry-run\` montre les issues que le prochain lundi ouvrira ou fermera (\`uv\` requis)." ;;
+        echo "Avant de fusionner : \`./conventions/bin/ocots-lint synchroniser --dry-run\` montre les issues que la même commande sans \`--dry-run\` ouvrirait ou fermerait (\`uv\` requis)." ;;
       */latex-template|*/ocots-latex-template)
         echo "Recompiler les documents dont le PDF est suivi par git, si la version change leur rendu." ;;
     esac
@@ -186,7 +185,7 @@ while read -r cle chemin <&3; do
 
   n="$(issue_ouverte "$titre")"
   if [ "$DRY_RUN" = 1 ]; then
-    echo "  → ${n:+mettre à jour #$n}${n:-créer « $titre »}"
+    if [ -n "$n" ]; then echo "  → mettre à jour #$n"; else echo "  → créer « $titre »"; fi
     sed 's/^/    | /' "$tmp/corps.md"
     continue
   fi

@@ -134,7 +134,7 @@ git push -u origin "$BRANCH"
 # LINK_ISSUE vaut déjà ISSUE ci-dessus (pas de doublon) : une seule ligne
 # "Closes #N" suffit, elle ferme l'issue métier d'origine à la fusion — sauf
 # CLOSE_ON_MERGE=false (rôle de triage, cf. en-tête), où fermer à la fusion
-# sortirait l'issue de la file avant que le vrai correctif n'ait eu lieu.
+# fermerait l'issue avant que le vrai correctif n'ait eu lieu.
 CLOSES_LINE=""
 [ "$CLOSE_ON_MERGE" = "false" ] || CLOSES_LINE="Closes #$ISSUE"$'\n\n'
 cat > "$tmp/pr.md" <<EOF

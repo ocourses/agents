@@ -74,7 +74,7 @@ on:
           (conventions-reviewer) dont la PR ne contient aucun correctif de
           contenu : link_issue peut y rester ouverte après fusion (promue
           conventions-style, en attente d'un rôle correcteur) — la fermer à
-          la fusion la sortirait de la file sans que le correctif n'ait
+          la fusion la ferait oublier sans que le correctif n'ait
           jamais eu lieu (ocourses/agents, issue rencontrée sur
           mesure-integration-enseignants#125 / PR #169).
         required: false
@@ -214,9 +214,8 @@ jobs:
         run: bash _agents/scripts/run-opencode.sh
 
       # Le tri ne touche au cours que pour poser des exemptions
-      # (`ocots-lint exempter`) : tout autre changement fait échouer le run,
-      # et la file marque l'issue agent:failed. Le travail est quand même
-      # poussé (step suivant) pour rester visible dans la PR Draft.
+      # (`ocots-lint exempter`) : tout autre changement fait échouer le run.
+      # Le travail est quand même poussé (step suivant) pour rester visible dans la PR Draft.
       - name: Contrôle du tri (exemptions seulement)
         if: inputs.role == 'conventions-reviewer'
         env:

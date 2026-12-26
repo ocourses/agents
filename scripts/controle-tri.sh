@@ -15,8 +15,7 @@
 #
 # Entrées : BASE (branche de base, ex. main). CONVENTIONS_DIR (défaut :
 # conventions). Lancé depuis la racine du clone du dépôt de cours.
-# Sortie 0 si conforme, 1 sinon (le job échoue, la file marque l'issue
-# agent:failed ; la PR Draft reste visible pour un humain).
+# Sortie 0 si conforme, 1 sinon (le job échoue ; la PR Draft reste visible pour un humain).
 set -euo pipefail
 
 : "${BASE:?BASE requis (branche de base)}"

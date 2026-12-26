@@ -152,7 +152,7 @@ class Versions(CasScript):
         self.epingler(SHA["v1.0.0"])
         self.github(issues=[issue(9, "[versions] template", ["versions"], body="ancien")])
         sortie = self.verifier(DRY_RUN="1")
-        self.assertIn("mettre à jour #9", sortie)
+        self.assertIn("  → mettre à jour #9\n", sortie)
         self.assertIn("    | ## Versions à franchir", sortie)
         self.assertEqual(self.appels_qui_ecrivent(), [])
 

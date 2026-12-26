@@ -23,123 +23,14 @@ Un cours appelle une version, jamais `@main` : `check.yml` prend ses scripts au
 même commit que lui, et le cours ne change de version que par une PR chez lui.
 
 Sont versionnés la surveillance des versions (`check.yml`, détecteur `versions`)
-et la compilation LaTeX (`latex-pr.yml`). **La file d'agents va être arrêtée**,
-par décision de l'auteur (ocourses/demo-course.dev#181) : ses workflows, ses rôles
-et les détecteurs `template-migration` et `conventions` seront retirés de `main`
-quand plus aucun cours ne les appellera. Le tag `archive/file-agents` en garde
-l'état complet.
+et la compilation LaTeX (`latex-pr.yml`). **La file d'agents est arrêtée**, par
+décision de l'auteur (ocourses/demo-course.dev#181) : plus rien ne se lance tout
+seul. `agent.yml`, `nettoyer.yml`, les rôles et les détecteurs `template-migration`
+et `conventions` restent sur `main` tant qu'un cours les appelle, puis seront
+retirés. Le tag `archive/file-agents` garde l'état complet, file comprise.
 
 Publier : dans une PR, écrire la section `## vX.Y.Z — AAAA-MM-JJ` en haut du
 journal. Sa fusion pose le tag et crée la release (`release.yml`).
-
-## Les deux parcours, de bout en bout
-
-Vue d'ensemble avant le détail de chaque pièce (sections suivantes). Deux
-pipelines partagent la même colonne vertébrale — détection gratuite → file
-d'attente → agent Albert → verrou global — mais divergent sur ce que l'agent
-fait vraiment.
-
-### Migration
-
-```
-1. check.yml (cron ou manuel) → checkers/template-migration.sh — gratuit
-   · classe chaque pilote .tex : MISSING / LEGACY / conforme
-   → ouvre une issue "[migration] <fichier>", label template-migration
-
-2. queue.yml (cron, verrou agent-albert-global) → queue-next.sh
-   · prend la plus ancienne issue template-migration, tous dépôts confondus
-   · gh workflow run agent-migrate-latex.yml -f target=<fichier> -f issue=<#1>
-   · attend la fin (tient le verrou pendant tout le run)
-
-3. agent-migrate-latex.yml → agent.yml (role: latex-template-migrator)
-   · scaffold.sh : nouvelle issue "[agent] Migration <fichier>", branche,
-     PR Draft "Closes #<cette issue>" ET "Closes #1" (link_issue = l'issue
-     de détection d'origine, transmise depuis queue-next.sh — lien GitHub
-     natif, visible dans le panneau Development de #1)
-   · run-opencode.sh : OpenCode + Albert migre, compile, commite
-   · finalize.sh : bilan en commentaire de PR, reste en Draft
-
-4. queue-next.sh reprend la main
-   · PR trouvée ET branche re-scannée propre → ferme l'issue de détection
-     (#1), succès — indépendamment du lien natif ci-dessus, qui ne referme
-     #1 qu'à la fusion (souvent bien après, une fois la Draft relue).
-     Le re-scan = scripts/lib/template-scan.sh (le même composant que le
-     détecteur) sur la branche de la PR : plus aucun nom de
-     ocots-compat.sty dans la chaîne \input du pilote. Un diff vide ou
-     incomplet n'est donc plus un succès (ocourses/agents#15).
-   · sinon → label agent:failed sur l'issue de détection, pas de retentative
-
-5. Relecture humaine de la PR Draft (latex-pr.yml compile dès "Ready for
-   review"), merge quand ça va.
-```
-
-### Conventions
-
-Même colonne vertébrale, mais **le script ne décide jamais** — il ouvre un
-candidat, un agent tranche.
-
-```
-1. check.yml → checkers/conventions.sh — gratuit, délègue à
-   ocots-lint synchroniser (conventions/bin/ocots-lint)
-   → ouvre/actualise un candidat "[conventions] <fichier>",
-     label conventions-candidate, corps marqué "⚠️ candidat brut, pas relu"
-   · plus aucune trouvaille brute au run suivant → ferme le candidat seul
-
-2. queue.yml — MÊME file, MÊME verrou que la migration
-   · fusionne migration + conventions, prend le plus ancien des deux
-     toutes catégories confondues
-   · gh workflow run agent-review-conventions.yml
-       -f target=<fichier> -f issue=<numéro du candidat>
-
-3. agent-review-conventions.yml → agent.yml (role: conventions-reviewer)
-   · retrouve chaque trouvaille par son empreinte (bloc JSON de l'issue,
-     `ocots-lint verifier --format json`), relit le FICHIER RÉEL autour
-   · juge : confirmée / faux positif / exception légitime (P2 tolère les
-     séries d'exercices, P5 accepte des remarques groupées légitimes…)
-   · consigne chaque rejet dans la source : `ocots-lint exempter` pose
-     `% ocots-lint: ignore RÈGLE — raison` — sa SEULE écriture ;
-     scripts/controle-tri.sh (`exempter --controler`) fait échouer le run
-     si le diff contient autre chose
-   · modifie l'issue candidate elle-même :
-     - rien de confirmé → ferme « not planned » avec le motif de chaque
-       rejet, corps intact (son bloc JSON empêche la réouverture tant que
-       la PR d'exemptions n'est pas fusionnée)
-     - au moins un point confirmé → réécrit le corps (juste les points
-       retenus, bloc JSON réduit à eux), swap le label
-       conventions-candidate → conventions-style, laisse ouverte
-   · la PR Draft du run porte les exemptions : la fusionner clôt les rejets
-     pour de bon
-
-4. queue-next.sh reprend la main
-   · état de l'issue candidate changé (fermée ou promue) → succès
-   · toujours conventions-candidate → agent:failed, pas de retentative
-
-5. queue.yml reprend une issue conventions-style (verdict confirmé) — MÊME
-   file, MÊME verrou, aucun cron séparé
-   · gh workflow run agent-fix-conventions.yml
-       -f target=<fichier> -f issue=<numéro de l'issue conventions-style>
-
-6. agent-fix-conventions.yml → agent.yml (role: conventions-fixer)
-   · relit l'issue conventions-style (verdicts déjà rendus, pas la sortie
-     brute) et le remède documenté par ocourses/conventions pour chaque règle
-   · corrige UNIQUEMENT les points confirmés · un choix d'auteur non
-     tranchable (ex. C2 entre deux formes réellement équivalentes) → laissé
-     en l'état, signalé dans le bilan, pas décidé à sa place
-   · PR Draft, liée nativement à l'issue conventions-style (link_issue)
-
-7. queue-next.sh reprend la main — même mécanique que la migration : PR
-   trouvée → ferme l'issue conventions-style, succès ; sinon → agent:failed.
-   Relecture humaine de la PR avant fusion, comme toujours.
-```
-
-### Ce qui distingue vraiment les deux
-
-| | Migration | Conventions |
-|---|---|---|
-| Le script seul peut-il conclure ? | Oui — macro `my*` présente ou non, fait binaire | Non, jamais — d'où le passage obligé par l'agent |
-| L'agent modifie… | le contenu du cours | seulement l'issue (jamais le contenu) |
-| Critère de succès de la file | une PR est ouverte **et** le re-scan de sa branche est propre | l'issue candidate a changé d'état |
-| Résultat pour l'humain | une PR Draft à relire | une issue triée (fermée ou confirmée) à traiter |
 
 ## Séquence d'un run
 
@@ -193,7 +84,7 @@ jobs:
 | `base_branch` | branche par défaut | base de la PR |
 | `assignee` | `ocots` | login assigné aux issue / PR |
 | `link_issue` | *(vide)* | numéro d'une issue métier qui existe déjà avant le run (template-migration, conventions-candidate, conventions-style) — sert ELLE-MÊME de fil de suivi, aucune issue dédiée n'est créée en plus |
-| `close_on_merge` | `true` | si `"false"`, la PR n'ajoute pas `Closes #N` : à utiliser pour un rôle de **triage** (`conventions-reviewer`) dont la PR ne livre aucun correctif de contenu et dont `link_issue` doit pouvoir rester ouverte après fusion — sinon la fusion la ferme et la sort de la file avant que le vrai correctif (`conventions-fixer`) n'ait eu lieu |
+| `close_on_merge` | `true` | si `"false"`, la PR n'ajoute pas `Closes #N` : à utiliser pour un rôle de **triage** (`conventions-reviewer`) dont la PR ne livre aucun correctif de contenu et dont `link_issue` doit pouvoir rester ouverte après fusion — sinon la fusion la ferme avant que le vrai correctif (`conventions-fixer`) n'ait eu lieu |
 
 ### Secrets (au niveau du **dépôt** appelant)
 
@@ -224,21 +115,16 @@ Passe l'id exact en input `model`.
 .github/workflows/agent.yml      workflow réutilisable (issue → PR → travail → bilan)
 .github/workflows/check.yml     workflow réutilisable, générique (détecteurs, pas de modèle)
 .github/workflows/latex-pr.yml  workflow réutilisable (compilation LaTeX sur PR non-Draft)
-.github/workflows/queue.yml     tourne ICI (pas réutilisable) — verrou global, déclenche agent-migrate-latex.yml à distance
+.github/workflows/nettoyer.yml  workflow réutilisable (corrections mécaniques d'ocots-lint, sans modèle)
 .github/workflows/secrets-expiry.yml  tourne ICI — relève les échéances de secrets, ouvre une issue
 scripts/scaffold.sh           couche A — mise en place du chantier
 scripts/run-opencode.sh       couche B — assemble AGENTS.md + lance OpenCode
 scripts/finalize.sh           couche A — clôture (suivi + bilan)
 scripts/checkers/             un détecteur par fichier (template-migration, conventions, …)
-scripts/lib/template-scan.sh  détection template partagée : checker (batch, tous pilotes) + rescan-migration.sh (un pilote)
-scripts/lib/next-task.sh      sélection de la prochaine tâche — SOURCE UNIQUE, appelée par queue-next.sh et par LOCAL-QUEUE.md
-scripts/lib/rescan-migration.sh  revérification post-run d'une migration — SOURCE UNIQUE, appelée par queue-next.sh et par LOCAL-QUEUE.md
-scripts/queue-next.sh         dépile une tâche de la file (via lib/next-task.sh), déclenche, attend
+scripts/lib/template-scan.sh  conformité d'un pilote au template, appelée par checkers/template-migration.sh
 scripts/check-secrets-expiry.sh  relit config/secrets-expiry.txt, alerte à J-30
-LOCAL-QUEUE.md                 protocole — traiter des tickets de la file en local (Claude Code, sans GitHub Actions)
 config/opencode.json          provider Albert, permissions
 config/AGENTS.base.md         socle commun injecté dans AGENTS.md
-config/course-repos.txt       dépôts de cours surveillés par la file d'attente
 config/secrets-expiry.txt     échéances des PAT et clés Albert (saisies à la main)
 roles/                        un fichier par rôle
 ```
@@ -257,7 +143,7 @@ rien d'autre à toucher dans `check.yml`.
 |---|---|---|---|
 | `template-migration` | document `.tex` pas (ou pas complètement) migré vers le template `ocots` | `template-migration` | extrait `template/tex/ocots-compat.sty` à chaque run |
 | `conventions` | **candidats bruts** (pas un verdict) aux règles mécaniques de `ocourses/conventions` (P2, P3, P5, C4 au 2026-09-11) | `conventions-candidate` | `ocots-lint synchroniser`, par `conventions/bin/ocots-lint` |
-| `versions` | sous-module (template, conventions…) en retard sur la dernière release `vX.Y.Z` de son dépôt — une issue `[versions] <chemin>` avec les versions à franchir (majeures signalées) et leurs sections du CHANGELOG ; fermée seule une fois à jour. **Pas lue par la file** : pour l'auteur | `versions` | tags et CHANGELOG du dépôt du sous-module (API GitHub) |
+| `versions` | sous-module (template, conventions…) en retard sur la dernière release `vX.Y.Z` de son dépôt — une issue `[versions] <chemin>` avec les versions à franchir (majeures signalées) et leurs sections du CHANGELOG ; fermée seule une fois à jour. Pour l'auteur, aucun agent ne la prend | `versions` | tags et CHANGELOG du dépôt du sous-module (API GitHub) |
 
 ### `versions`
 
@@ -315,8 +201,8 @@ retiré depuis que tous les cours sont montés (2026-10-01).
 
 **Voie mécanique** : les trouvailles que `ocots-lint nettoyer` sait corriger
 (`~:`, guillemets si `csquotes` est chargé) ont leur propre issue,
-`[nettoyer] <fichier>` (label `conventions-mecanique`). La file
-l'envoie à `agent-nettoyer.yml` dans le cours, qui appelle le workflow
+`[nettoyer] <fichier>` (label `conventions-mecanique`). Dans le
+cours, `agent-nettoyer.yml`, lancé à la main, appelle le workflow
 réutilisable [`nettoyer.yml`](.github/workflows/nettoyer.yml) :
 [`scripts/nettoyer-pr.sh`](scripts/nettoyer-pr.sh) corrige le fichier et
 ouvre ou met à jour une PR Draft sur la branche déterministe
@@ -328,7 +214,7 @@ le dit lui-même (`conventions/README.md`, § « Ce que l'outil ne fait
 pas ») : il rate des choses, il signale parfois du correct, zéro trouvaille
 ne certifie pas la conformité. Chaque candidat est donc explicitement
 marqué comme non relu, et **le jugement est délégué à un agent**
-(`conventions-reviewer`, voir « File d'attente » plus bas) — jamais
+(`conventions-reviewer`, voir « Lancer un agent sur une issue » plus bas) — jamais
 transformé en verdict par ce seul script. Nécessite le sous-module
 `conventions/` ; s'il est absent, le checker sort proprement sans rien
 faire (`::warning::`).
@@ -420,158 +306,24 @@ fois (sans verdict) chaque document à compiler qui porte `\externaldocument`
 et ceux qu'il désigne, même s'ils ne sont pas dans la PR. Sans cela, le premier
 compilé gardait des `??` et la PR échouait à tort.
 
-## File d'attente — déclenchement automatique
+## Lancer un agent sur une issue
 
-`queue.yml` + `scripts/queue-next.sh` : dépile la plus ancienne tâche
-éligible, **tous dépôts de `config/course-repos.txt` confondus**, et
-l'envoie au bon workflow — sans intervention humaine. Quatre natures de
-tâches, quatre workflows cibles :
-
-| Label source | Dispatché vers | Rôle | Ce que « succès » veut dire |
-|---|---|---|---|
-| `template-migration` | `agent-migrate-latex.yml` | `latex-template-migrator` | une PR `[agent] Migration <fichier>` est ouverte **et** la revérification (`scripts/lib/template-scan.sh` sur la branche de la PR) ne trouve plus aucun nom de `ocots-compat.sty` dans la chaîne `\input` du pilote |
-| `conventions-candidate` | `agent-review-conventions.yml` | `conventions-reviewer` | l'issue candidate n'est plus `conventions-candidate` (fermée ou promue `conventions-style`) |
-| `conventions-style` | `agent-fix-conventions.yml` | `conventions-fixer` | une PR `[agent] Correction conventions <fichier>` est ouverte |
-| `conventions-mecanique` | `agent-nettoyer.yml` | aucun (sans modèle, `scripts/nettoyer-pr.sh`) | une PR est ouverte sur `ocots-lint/nettoyer/<fichier>`, ou l'issue a été fermée faute de correction à faire |
-
-**Le checker `conventions` ne juge jamais** — il l'a dit lui-même
-(`conventions/README.md`, § « Ce que l'outil ne fait pas ») : c'est un
-signal mécanique, pas un verdict, il rate des choses et en signale à tort.
-Chaque candidat passe donc par un **agent** (`conventions-reviewer`) qui
-relit le fichier et décide — confirme (`conventions-style`, reste ouverte
-pour action humaine) ou rejette (ferme, avec le motif par ligne). Cet agent
-ne modifie jamais le contenu du cours, seulement l'issue.
-
-Parce que `conventions-reviewer` appelle Albert comme n'importe quel autre
-agent, il passe par **la même file, le même verrou** que les migrations —
-pas de cron séparé, pas de double dépense de budget.
-
-### Le débit : l'auto-chaînage, pas le cron
-
-Un tick = **une** tâche. Avec près de 190 tâches en attente, faire reposer le
-débit sur le cron supposerait qu'il parte à l'heure, tous les quarts d'heure,
-sans faute — or il ne part pas du tout sur ce dépôt (diagnostic complet dans
-l'en-tête de `queue.yml`).
-
-Le script se **redéclenche donc lui-même** en fin de tick tant qu'il reste des
-tâches. Le cron est repassé à **une fois par heure** et n'a plus qu'un rôle :
-rallumer une chaîne éteinte. Deux conditions d'arrêt :
-
-- plus rien d'éligible ;
-- plafond `max_chain` atteint (défaut **6** ticks d'affilée), pour qu'une file
-  qui se regarnit toute seule — les détecteurs tournent chaque semaine — ne
-  puisse pas boucler indéfiniment.
-
-Le redéclenchement passe par `AGENTS_DISPATCH_TOKEN`, **jamais** par
-`github.token` : un `workflow_dispatch` émis avec le jeton par défaut ne crée
-pas de nouveau run, c'est le garde-fou anti-récursion de GitHub Actions. D'où
-la nécessité que le PAT porte aussi sur `ocourses/agents` lui-même, en
-`Actions:write`.
-
-Pour lancer une chaîne à la main : *Actions → File d'attente → Run workflow*,
-en laissant `chain` à 0. `max_chain` y est réglable au coup par coup.
-
-**Ordre de grandeur observé** : ~40 min pour une migration, ~4 min pour un
-triage conventions. Les runs d'agent s'exécutent dans les dépôts de cours, qui
-restent **privés donc facturés** — vider toute la file dépasserait le quota
-mensuel inclus. À surveiller avant de lancer une longue chaîne.
-
-### Le verrou global — pourquoi un nouveau workflow, pas juste `concurrency:`
-
-`agent.yml` est un *workflow réutilisable* : sa `concurrency: group:
-agent-albert-${{ github.repository }}` s'évalue dans le contexte du dépôt
-**appelant**. GitHub Actions ne fait **pas** interagir deux groupes de
-concurrency situés dans deux dépôts différents, même identiques par leur nom
-— deux dépôts de cours peuvent donc consommer Albert en même temps.
-
-`queue.yml` contourne ça en ne bougeant pas : il tourne **toujours dans
-`ocourses/agents`** (jamais en `workflow_call`), déclenche
-`agent-migrate-latex.yml` sur le dépôt cible via `gh workflow run`, puis
-**attend la fin** (`gh run watch`) avant de rendre la main. Tant qu'un tick
-n'est pas fini, `concurrency: group: agent-albert-global,
-cancel-in-progress: false` retient le suivant en file — cette fois, pour de
-vrai, puisque tous les ticks sont des runs du *même* workflow dans le *même*
-dépôt.
-
-### Mise en place (une fois)
-
-1. **PAT fine-grained** (GitHub → Settings → Developer settings → Fine-grained
-   tokens), portée sur les dépôts de `config/course-repos.txt` :
-   `Issues` (lire/écrire), `Actions` (lire/écrire), `Contents` (lire),
-   `Metadata` (lire, obligatoire). Poser comme secret **`AGENTS_DISPATCH_TOKEN`
-   sur `ocourses/agents` uniquement** — pas besoin de le dupliquer par dépôt
-   de cours, contrairement à `ALBERT_API_KEY` / `AGENTS_READ_TOKEN` : ce PAT
-   est utilisé *depuis* `ocourses/agents`, jamais injecté ailleurs.
-2. **`config/course-repos.txt`** — un dépôt par ligne, seulement ceux qui ont
-   déjà `agent.yml` + `agent-migrate-latex.yml` + `agent-review-conventions.yml`
-   + `ALBERT_API_KEY` (sinon le déclenchement échoue proprement, avec un
-   commentaire d'erreur sur l'issue). Un cours pas encore embarqué : on
-   l'ajoute plus tard, rien à changer ailleurs.
-3. Sans le secret, `queue.yml` échoue vite et clairement (`::error::`) — pas
-   de comportement silencieux.
-
-### Comportement en échec
-
-Un run qui échoue — ou, selon le type de tâche, dont la PR n'est pas
-retrouvée ou dont la revérification trouve encore des noms de
-`ocots-compat.sty` (migration) ou dont l'issue candidate n'a pas changé
-d'état (conventions) — **n'est pas retenté automatiquement** : l'issue reçoit le
-label `agent:failed` et un commentaire avec le lien du run. Retirer le label
-la remet en file. Ce choix délibéré évite qu'une cible cassée ne boucle en
-silence sur le budget Albert.
-
-### Coordination avec un travail manuel — protocole de réclamation
-
-Le verrou global (`concurrency: agent-albert-global`) protège les runs de
-`queue.yml` **entre eux**. Il ne protège rien du tout contre un travail
-manuel — par exemple une session Claude Code locale — qui lirait/modifierait
-la même issue sans passer par cette file : ce chemin-là ne touche jamais
-GitHub Actions, donc jamais ce verrou.
-
-`scripts/claim-issue.sh` est la **source unique** du protocole de
-réclamation, utilisée par `queue-next.sh` et par tout travail manuel :
+Rien ne part tout seul : la file d'attente, qui prenait les issues une à une
+chaque nuit, est arrêtée. Un agent se lance à la main, depuis le dépôt du cours :
 
 ```bash
-scripts/claim-issue.sh status  <repo> <issue>            # libre / réclamée / échec
-scripts/claim-issue.sh claim   <repo> <issue> <origine>   # échoue si déjà réclamée
-scripts/claim-issue.sh release <repo> <issue>             # fin normale (succès)
-scripts/claim-issue.sh fail    <repo> <issue> <raison>    # échec, libère la réclamation
+gh workflow run <workflow> -R ocourses/<cours> -f target=<fichier> -f issue=<numéro>
 ```
 
-GitHub n'offre pas de transaction sur les labels (pas de compare-and-swap) :
-ce n'est donc **pas** un verrou parfait, seulement une convention — vérifier,
-réclamer tout de suite après, ne jamais commencer le travail avant que
-`claim` ait réussi. Avec un seul bot (verrou global : jamais deux ticks
-automatisés en même temps) et un seul humain à la fois, la fenêtre de course
-est nulle en pratique si le protocole est suivi des deux côtés.
+| Label de l'issue | Workflow du cours | Rôle | Résultat |
+|---|---|---|---|
+| `template-migration` | `agent-migrate-latex.yml` | `latex-template-migrator` | une PR Draft à relire |
+| `conventions-candidate` | `agent-review-conventions.yml` | `conventions-reviewer` | l'issue est fermée, ou devient `conventions-style` |
+| `conventions-style` | `agent-fix-conventions.yml` | `conventions-fixer` | une PR Draft à relire |
+| `conventions-mecanique` | `agent-nettoyer.yml` | aucun (`scripts/nettoyer-pr.sh`) | une PR Draft, ou l'issue fermée s'il n'y a rien à corriger |
 
-**Réclamation abandonnée** (run Actions annulé/tué avant sa propre gestion
-d'échec, ou session locale interrompue sans être allée jusqu'à `release` ou
-`fail`) : `queue-next.sh` scanne, à chaque tick et pour chaque dépôt, les
-issues `agent:dispatched` dont le commentaire de prise en charge date de plus
-de `STALE_HOURS` (défaut 3 h, largement au-dessus du pire cas observé
-~40 min) et les marque `agent:failed` automatiquement — sans ce filet, une
-réclamation morte resterait bloquée pour de bon, invisible.
-
-*(Un validateur séparé qui interdirait la coexistence de certains labels a été
-envisagé et écarté : GitHub ne permettant pas de vraie transaction, un tel
-validateur ne ferait que détecter une course après coup — exactement ce que
-fait déjà le ramasse-miettes ci-dessus, pour moins de complexité.)*
-
-**Confier LA FILE (pas une issue précise) à une session Claude Code locale** —
-voir [`LOCAL-QUEUE.md`](LOCAL-QUEUE.md) : protocole complet, un tick à la
-fois, qui appelle `scripts/lib/next-task.sh` pour sélectionner **la même**
-prochaine tâche que `queue-next.sh` choisirait (pas une issue désignée à la
-main), passe par `scaffold.sh` / `finalize.sh` pour un chantier et une trace
-identiques à un run automatisé, et vérifie le succès avec le **même**
-critère (`scripts/lib/rescan-migration.sh` pour une migration). Invocation
-type :
-
-> Suis `LOCAL-QUEUE.md`, fais 1 tick.
-
-`claim-issue.sh` reste la seule source du protocole de réclamation
-(`status` / `claim` / `release` / `fail`, ci-dessus) : `LOCAL-QUEUE.md`
-l'utilise à chaque tick, il ne le remplace pas.
+Lancer un seul agent à la fois : `agent.yml` empêche deux runs simultanés dans un
+même cours, pas dans deux cours différents, et tous partagent le budget Albert.
 
 ## Rôles fournis
 
@@ -708,9 +460,8 @@ emploient `date -d` de GNU, comme sur les runners Ubuntu.
 Toute modification d'un script vient avec ses tests, dans la même PR, et la
 correction d'un bug avec un test qui échouait avant elle (règle « Tests »
 d'[`ocots/agent-rules`](https://github.com/ocots/agent-rules)). Sont couverts :
-`lib/template-scan.sh`, `lib/next-task.sh`, `claim-issue.sh`,
-`checkers/versions.sh` et `check-secrets-expiry.sh`. Restent à couvrir :
-`queue-next.sh`, `lib/rescan-migration.sh`, `scaffold.sh`, `finalize.sh`,
+`lib/template-scan.sh`, `checkers/versions.sh` et `check-secrets-expiry.sh`. Restent à couvrir :
+`scaffold.sh`, `finalize.sh`,
 `run-opencode.sh`, `nettoyer-pr.sh`, `controle-tri.sh`,
 `checkers/template-migration.sh` et `checkers/conventions.sh`.
 
