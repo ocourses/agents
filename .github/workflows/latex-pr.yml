@@ -36,7 +36,7 @@ name: Compilation LaTeX (PR)
 #   jobs:
 #     compile:
 #       if: github.event.pull_request.draft == false
-#       uses: ocourses/agents/.github/workflows/latex-pr.yml@main
+#       uses: ocourses/agents/.github/workflows/latex-pr.yml@v0.1.0
 #       secrets:
 #         AGENTS_READ_TOKEN: ${{ secrets.AGENTS_READ_TOKEN }}
 

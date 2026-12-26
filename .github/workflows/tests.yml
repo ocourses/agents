@@ -1,8 +1,8 @@
 name: Tests
 
 # Les tests des scripts (tests/, unittest, un faux gh à la place de GitHub),
-# shellcheck sur les scripts et actionlint sur les workflows. Aucun secret, aucun
-# appel réseau : tout tourne sur un pull request venu d'un fork.
+# shellcheck sur les scripts et actionlint sur les workflows, et un appel réel de
+# check.yml. Aucun secret : tout tourne sur un pull request venu d'un fork.
 
 on:
   pull_request:
@@ -32,3 +32,13 @@ jobs:
       - uses: docker://rhysd/actionlint:1.7.12
         with:
           args: -color
+
+  # check.yml appelé comme par un cours. Ce dépôt n'a pas de sous-module : le
+  # détecteur s'arrête aussitôt, sans rien écrire. Ce que le job vérifie, c'est que
+  # le workflow se charge et récupère les scripts de son propre commit.
+  appel-check:
+    uses: ./.github/workflows/check.yml
+    with:
+      checker: versions
+    secrets:
+      AGENTS_READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -16,6 +16,10 @@ name: Check — détecteurs de non-conformité
 #   (pull-requests: read : le détecteur conventions — ocots-lint synchroniser —
 #   lit les PR ouvertes ; indispensable sur un dépôt privé)
 #   jobs:
+#     versions:
+#       uses: ocourses/agents/.github/workflows/check.yml@v0.1.0
+#       with: { checker: versions }
+#       secrets: { AGENTS_READ_TOKEN: ${{ secrets.AGENTS_READ_TOKEN }} }
 #     template-migration:
 #       uses: ocourses/agents/.github/workflows/check.yml@main
 #       with: { checker: template-migration }
@@ -33,10 +37,10 @@ on:
         required: true
         type: string
       agents_ref:
-        description: "Ref de ocourses/agents"
+        description: "Ref de ocourses/agents ; vide (défaut) : la version appelée par `uses:`"
         required: false
         type: string
-        default: main
+        default: ""
       dispatch_workflow:
         description: "Nom du workflow de migration à suggérer dans les issues (checker template-migration)"
         required: false
@@ -62,10 +66,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ocourses/agents
-          ref: ${{ inputs.agents_ref }}
+          # Les scripts du même commit que ce workflow : un cours qui appelle
+          # check.yml@vX.Y.Z exécute les scripts de vX.Y.Z.
+          ref: ${{ inputs.agents_ref || job.workflow_sha }}
           path: _agents
           persist-credentials: false
           token: ${{ secrets.AGENTS_READ_TOKEN }}
+
+      - name: Version des scripts
+        env:
+          APPELE: ${{ job.workflow_ref }}
+          VOULU: ${{ inputs.agents_ref || job.workflow_sha }}
+        run: |
+          # Vide, le checkout aurait pris main sans le dire.
+          test -n "$VOULU" || { echo "::error::version d'ocourses/agents inconnue"; exit 1; }
+          echo "$APPELE, scripts au commit $(git -C _agents rev-parse HEAD)"
 
       - name: Sous-modules privés (lecture via PAT)
         env:

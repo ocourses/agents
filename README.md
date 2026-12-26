@@ -16,6 +16,22 @@ commentaire de bilan).
 Voir [`ARCHITECTURE.md`](ARCHITECTURE.md) pour le détail et l'historique des
 décisions.
 
+## Versions
+
+Chaque version est un tag `vX.Y.Z`, décrit dans [`CHANGELOG.md`](CHANGELOG.md).
+Un cours appelle une version, jamais `@main` : `check.yml` prend ses scripts au
+même commit que lui, et le cours ne change de version que par une PR chez lui.
+
+Sont versionnés la surveillance des versions (`check.yml`, détecteur `versions`)
+et la compilation LaTeX (`latex-pr.yml`). **La file d'agents va être arrêtée**,
+par décision de l'auteur (ocourses/demo-course.dev#181) : ses workflows, ses rôles
+et les détecteurs `template-migration` et `conventions` seront retirés de `main`
+quand plus aucun cours ne les appellera. Le tag `archive/file-agents` en garde
+l'état complet.
+
+Publier : dans une PR, écrire la section `## vX.Y.Z — AAAA-MM-JJ` en haut du
+journal. Sa fusion pose le tag et crée la release (`release.yml`).
+
 ## Les deux parcours, de bout en bout
 
 Vue d'ensemble avant le détail de chaque pièce (sections suivantes). Deux
@@ -249,7 +265,7 @@ Dans le `check.yml` du cours :
 
 ```yaml
   versions:
-    uses: ocourses/agents/.github/workflows/check.yml@main
+    uses: ocourses/agents/.github/workflows/check.yml@v0.1.0
     with:
       checker: versions
     secrets:
@@ -388,7 +404,7 @@ permissions: { contents: read, pull-requests: write }
 jobs:
   compile:
     if: github.event.pull_request.draft == false
-    uses: ocourses/agents/.github/workflows/latex-pr.yml@main
+    uses: ocourses/agents/.github/workflows/latex-pr.yml@v0.1.0
     secrets:
       AGENTS_READ_TOKEN: ${{ secrets.AGENTS_READ_TOKEN }}
 ```

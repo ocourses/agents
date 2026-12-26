@@ -1,0 +1,29 @@
+name: Release
+
+# Fusionner une PR qui ajoute une section « ## vX.Y.Z — AAAA-MM-JJ » en haut du
+# CHANGELOG publie la version : l'action commune ocots/agent-rules/actions/release
+# pose le tag vX.Y.Z sur le commit de main qui a ajouté cette section et crée la
+# release GitHub, avec la section pour notes. Rien à faire sinon ; une relance
+# après un échec fait ce qui reste, jamais deux fois. Aucun tag à la main.
+
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ocots/agent-rules/actions/release@v0.8.0
