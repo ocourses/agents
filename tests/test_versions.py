@@ -156,6 +156,61 @@ class Versions(CasScript):
         self.assertIn("    | ## Versions à franchir", sortie)
         self.assertEqual(self.appels_qui_ecrivent(), [])
 
+    # -- conventions : un cours en LaTeX reste sur la version 2 ------------------
+    CONV = "ocourses/conventions"
+    CONV_SHA = {"v1.4.0": "a" * 40, "v2.9.0": "b" * 40, "v2.17.0": "c" * 40,
+                "v3.0.0": "d" * 40, "v3.1.0": "f" * 40}
+
+    def conventions(self, version, quarto=False, tags=None, issues=()):
+        self.epingler(self.CONV_SHA.get(version, version),
+                      url=f"https://github.com/{self.CONV}", chemin="conventions")
+        if quarto:
+            # doc-engine sans release : ignoré par le détecteur, mais il dit « Quarto »
+            self.epingler("9" * 40, url="https://github.com/ocots/doc-engine.git", chemin="tools")
+        tags = self.CONV_SHA if tags is None else tags
+        self.github(issues=issues, **{
+            f"repos/{self.CONV}/tags": [{"name": v, "commit": {"sha": s}} for v, s in tags.items()],
+            "repos/ocots/doc-engine/tags": []})
+        return self.verifier()
+
+    def test_cours_latex_sur_la_derniere_v2_a_jour(self):
+        sortie = self.conventions("v2.17.0", issues=[issue(5, "[versions] conventions", ["versions"])])
+        self.assertIn("conventions : à jour (v2.17.0)", sortie)
+        self.assertEqual(self.issues()[0]["state"], "CLOSED")
+
+    def test_cours_latex_en_retard_monte_en_v2_seulement(self):
+        self.conventions("v2.9.0")
+        [ouverte] = self.issues()
+        self.assertIn("la dernière release de la version 2, où reste un cours en LaTeX, est"
+                      " [`v2.17.0`]", ouverte["body"])
+        self.assertIn("git -C conventions checkout v2.17.0", ouverte["body"])
+        self.assertNotIn("v3.", ouverte["body"])
+
+    def test_cours_latex_en_v1_monte_jusqu_a_la_v2(self):
+        self.conventions("v1.4.0")
+        corps = self.issues()[0]["body"]
+        self.assertIn("`v2.9.0`](https://github.com/ocourses/conventions/releases/tag/v2.9.0)"
+                      " — ⚠️ **majeure**", corps)
+        self.assertNotIn("v3.", corps)
+
+    def test_cours_latex_epingle_hors_release_ne_va_pas_en_v3(self):
+        self.conventions("e" * 40)
+        self.assertIn("checkout v2.17.0", self.issues()[0]["body"])
+
+    def test_cours_quarto_passe_en_v3(self):
+        self.conventions("v2.17.0", quarto=True)
+        [ouverte] = self.issues()
+        self.assertIn("git -C conventions checkout v3.1.0", ouverte["body"])
+        self.assertIn("la dernière release est [`v3.1.0`]", ouverte["body"])
+
+    def test_cours_deja_en_v3_suit_la_v3(self):
+        self.conventions("v3.0.0")
+        self.assertIn("checkout v3.1.0", self.issues()[0]["body"])
+
+    def test_avant_la_v3_rien_ne_change(self):
+        self.conventions("v2.9.0", tags={v: s for v, s in self.CONV_SHA.items() if v < "v3"})
+        self.assertIn("la dernière release est [`v2.17.0`]", self.issues()[0]["body"])
+
     # -- cas ignorés -----------------------------------------------------------
     def test_sans_sous_module(self):
         self.git("init", "-q", "-b", "main")

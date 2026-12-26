@@ -13,6 +13,11 @@
 #     le cours doit changer), commandes de montée ;
 #   - à jour → l'issue ouverte, s'il y en a une, est fermée.
 #
+# Exception : la version 3 des conventions est écrite pour les cours en Quarto,
+# reconnus à leur sous-module ocots/doc-engine. Un cours qui ne l'a pas est en
+# LaTeX : il reste sur la version 2, et « à jour » veut dire, pour lui, sur la
+# dernière v2. S'il épingle déjà une release v3 ou plus, il suit sa majeure.
+#
 # Le label `versions` n'est pas lu par la file d'attente : ces issues sont
 # pour l'auteur, aucun agent ne les prend.
 #
@@ -47,6 +52,11 @@ issue_ouverte() { # $1 = titre
     --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -1
 }
 
+# Un cours en Quarto a le moteur doc-engine en sous-module ; sinon il est en LaTeX.
+quarto=0
+if git config -f .gitmodules --get-regexp '^submodule\..*\.url$' \
+    | grep -E '[:/]ocots/doc-engine(\.git)?/?$' >/dev/null; then quarto=1; fi
+
 en_retard=0
 while read -r cle chemin <&3; do
   nom="${cle#submodule.}"; nom="${nom%.path}"
@@ -64,16 +74,32 @@ while read -r cle chemin <&3; do
   fi
   grep -E '^v[0-9]+\.[0-9]+\.[0-9]+[[:space:]]' "$tmp/tags.tsv" | sort -V -k1,1 > "$tmp/semver.tsv" || true
   [ -s "$tmp/semver.tsv" ] || { echo "$chemin : $depot n'a pas de release vX.Y.Z, ignoré."; continue; }
+  actuelle="$(awk -F'\t' -v s="$epingle" '$2 == s {t=$1} END {print t}' "$tmp/semver.tsv")"
+
+  # Conventions d'un cours en LaTeX : aucune release au-delà de la version 2.
+  precision=""
+  case "$depot" in
+    */ocots-conventions|ocourses/conventions)
+      if [ "$quarto" = 0 ]; then
+        plafond="$(printf '%s' "${actuelle#v}" | cut -d. -f1)"
+        [ "${plafond:-0}" -ge 2 ] || plafond=2
+        awk -F'\t' -v p="$plafond" '{ split(substr($1, 2), n, ".") } n[1] + 0 <= p + 0' \
+          "$tmp/semver.tsv" > "$tmp/retenues.tsv"
+        if [ -s "$tmp/retenues.tsv" ] && ! cmp -s "$tmp/retenues.tsv" "$tmp/semver.tsv"; then
+          precision=" de la version $plafond, où reste un cours en LaTeX,"
+          mv "$tmp/retenues.tsv" "$tmp/semver.tsv"
+        fi
+      fi ;;
+  esac
   derniere="$(tail -1 "$tmp/semver.tsv" | cut -f1)"
 
-  actuelle="$(awk -F'\t' -v s="$epingle" '$2 == s {t=$1} END {print t}' "$tmp/semver.tsv")"
   if [ "$actuelle" = "$derniere" ]; then
     echo "$chemin : à jour ($derniere)."
     n="$(issue_ouverte "$titre")"
     if [ -n "$n" ]; then
       echo "  → fermer #$n"
       [ "$DRY_RUN" = 1 ] || {
-        gh issue comment "$n" --repo "$REPO" --body "\`$chemin\` épingle désormais \`$derniere\`, la dernière release. Fermeture automatique." >/dev/null
+        gh issue comment "$n" --repo "$REPO" --body "\`$chemin\` épingle désormais \`$derniere\`, la dernière release${precision%,}. Fermeture automatique." >/dev/null
         gh issue close "$n" --repo "$REPO" --reason completed >/dev/null
       }
     fi
@@ -106,7 +132,7 @@ while read -r cle chemin <&3; do
     -H "Accept: application/vnd.github.raw" > "$tmp/CHANGELOG.md" 2>/dev/null || : > "$tmp/CHANGELOG.md"
 
   {
-    echo "\`$chemin\` ([\`$depot\`](https://github.com/$depot)) épingle $epingle_lisible ; la dernière release est [\`$derniere\`](https://github.com/$depot/releases/tag/$derniere)."
+    echo "\`$chemin\` ([\`$depot\`](https://github.com/$depot)) épingle $epingle_lisible ; la dernière release$precision est [\`$derniere\`](https://github.com/$depot/releases/tag/$derniere)."
     echo
     echo "## Versions à franchir"
     echo
