@@ -3,6 +3,8 @@
 > Plan de référence pour la refonte. À valider avant implémentation.
 > Rédigé le 2026-09-08 après 6 runs de test du harnais maison + 2 probes OpenCode.
 
+Le mode d'emploi est dans le [`README.md`](README.md). Les détails par sujet sont dans [`docs/detecteurs.md`](docs/detecteurs.md) (ce que fait chaque détecteur) et [`docs/exploitation.md`](docs/exploitation.md) (modèles, runner, échéances des secrets).
+
 ## Thèse
 
 Un agent IA qui travaille sur une tâche avec **une mécanique de travail figée**
@@ -94,6 +96,20 @@ utile part dans les rôles / `AGENTS.base.md` / une skill), `scripts/resolve-mod
 └─────────────────────────────────────────────────────────────────────┘
    if failure: push de l'état partiel + commentaire d'échec + artefact
 ```
+
+### Ce que font les scripts (état actuel)
+
+1. `scaffold.sh` — issue (assignée `ocots`, label `agent`), branche
+   `agent/<slug>-<run_id>`, fichier de suivi `.agents/runs/<slug>-<run_id>.md`
+   (commit *dummy*), PR **Draft** (assignée `ocots`, « Closes #issue »).
+2. `run-opencode.sh` — assemble `AGENTS.md` (socle + rôle + contexte) et
+   `opencode.json`, lance `opencode run --auto`. OpenCode écrit son plan et son
+   journal dans le fichier de suivi, édite, **commite lui-même** (Conventional
+   Commits).
+3. `finalize.sh` — met le suivi à jour, pousse, poste la section `## Bilan` du
+   suivi en **commentaire de PR**. La PR **reste en Draft** (relecture humaine).
+
+En cas d'échec : l'état partiel est poussé, un commentaire signale l'interruption.
 
 Points de conception :
 
@@ -211,6 +227,37 @@ de dépôt** (à recopier dans chaque futur dépôt de cours). Documenté dans l
 6. Rejouer **td2** avec la vraie stack → PR Draft complète, compilée par `latex-pr.yml`.
 7. Si vert : enchaîner td3, td4, poly (en série).
 8. Nettoyer : PR #2 (obsolète), branche `probe/oc-*`.
+
+## Compilation LaTeX sur PR (`latex-pr.yml`)
+
+Le déclencheur (`on: pull_request`) et la condition Draft restent dans le
+dépôt appelant : un workflow `workflow_call` ne peut pas être déclenché
+directement par un événement `pull_request`.
+
+**Documents liés par `\externaldocument`** (xr-hyper : un poly et ses
+compléments se citent mutuellement) : chacun lit le `.aux` de l'autre, absent
+d'un checkout propre. Avant la passe qui compte, le workflow compile donc une
+fois (sans verdict) chaque document à compiler qui porte `\externaldocument`
+et ceux qu'il désigne, même s'ils ne sont pas dans la PR. Sans cela, le premier
+compilé gardait des `??` et la PR échouait à tort.
+
+## Tests
+
+Les trois tournent en CI (`.github/workflows/tests.yml`) sur chaque PR. Les tests
+lancent les scripts comme un workflow, dans un dossier temporaire, avec un faux
+`gh` en tête du `PATH` (`tests/faux/gh`) : il répond à partir d'un état JSON
+(issues, labels, réponses de l'API) et note chaque appel, pour vérifier ce que le
+script a fait et ce qu'il n'a pas fait. `tests/faux/curl` tient le rôle de l'API
+Albert. Sous macOS, `gdate` (coreutils) remplace le `date` de BSD : les scripts
+emploient `date -d` de GNU, comme sur les runners Ubuntu.
+
+Toute modification d'un script vient avec ses tests, dans la même PR, et la
+correction d'un bug avec un test qui échouait avant elle (règle « Tests »
+d'[`ocots/agent-rules`](https://github.com/ocots/agent-rules)). Sont couverts :
+`lib/template-scan.sh`, `checkers/versions.sh` et `check-secrets-expiry.sh`. Restent à couvrir :
+`scaffold.sh`, `finalize.sh`,
+`run-opencode.sh`, `nettoyer-pr.sh`, `controle-tri.sh`,
+`checkers/template-migration.sh` et `checkers/conventions.sh`.
 
 ## Limites connues / points de vigilance
 
