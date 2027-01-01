@@ -14,6 +14,10 @@ Format : une section par version, la plus récente en haut. La section
 
 - **La file d'attente** : `queue.yml`, `scripts/queue-next.sh`, `scripts/claim-issue.sh`, `scripts/lib/next-task.sh`, `scripts/lib/rescan-migration.sh`, `config/course-repos.txt` et `LOCAL-QUEUE.md`. Plus aucun agent ne se lance tout seul ; les workflows que les cours appellent ne changent pas, et se lancent à la main. Le secret `AGENTS_DISPATCH_TOKEN` ne sert plus. Le tag `archive/file-agents` garde l'ancien état.
 
+### Modifié
+
+- **Documentation** : le `README.md` ne garde que le mode d'emploi (470 lignes avant, 288 maintenant). Le fonctionnement interne va dans `ARCHITECTURE.md` (séquence d'un run, compilation LaTeX, tests), le détail des détecteurs dans `docs/detecteurs.md`, le modèle, le runner et les échéances des secrets dans `docs/exploitation.md`. Rien n'est supprimé, seulement déplacé. Pour #49.
+
 ### Corrigé
 
 - **Détecteur `versions`** : à blanc (`DRY_RUN=1`), le numéro de l'issue à mettre à jour s'affichait deux fois.
